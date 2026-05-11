@@ -1,0 +1,142 @@
+
+
+step1:Enable GPU - Runtime → Change runtime type → Hardware accelerator → GPU
+
+step2:!nvidia-smi
+
+step3:
+
+%%writefile matrix_multiplication_input.cu
+
+#include <iostream>
+#include <cuda_runtime.h>
+
+using namespace std;
+
+__global__ void matrixMul(int *A, int *B, int *C, int rowA, int colA, int colB) {
+
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (row < rowA && col < colB) {
+
+        int sum = 0;
+
+        for (int k = 0; k < colA; k++) {
+            sum += A[row * colA + k] * B[k * colB + col];
+        }
+
+        C[row * colB + col] = sum;
+    }
+}
+
+int main() {
+
+    int rowA, colA, rowB, colB;
+
+    cout << "Enter rows and columns of Matrix A: ";
+    cin >> rowA >> colA;
+
+    cout << "Enter rows and columns of Matrix B: ";
+    cin >> rowB >> colB;
+
+    if (colA != rowB) {
+        cout << "Matrix multiplication not possible!" << endl;
+        return 0;
+    }
+
+    int sizeA = rowA * colA * sizeof(int);
+    int sizeB = rowB * colB * sizeof(int);
+    int sizeC = rowA * colB * sizeof(int);
+
+    int *h_A = new int[rowA * colA];
+    int *h_B = new int[rowB * colB];
+    int *h_C = new int[rowA * colB];
+
+    cout << "\nEnter elements of Matrix A:\n";
+
+    for (int i = 0; i < rowA; i++) {
+        for (int j = 0; j < colA; j++) {
+            cin >> h_A[i * colA + j];
+        }
+    }
+
+    cout << "\nEnter elements of Matrix B:\n";
+
+    for (int i = 0; i < rowB; i++) {
+        for (int j = 0; j < colB; j++) {
+            cin >> h_B[i * colB + j];
+        }
+    }
+
+    int *d_A, *d_B, *d_C;
+
+    cudaMalloc((void**)&d_A, sizeA);
+    cudaMalloc((void**)&d_B, sizeB);
+    cudaMalloc((void**)&d_C, sizeC);
+
+    cudaMemcpy(d_A, h_A, sizeA, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_B, h_B, sizeB, cudaMemcpyHostToDevice);
+
+    dim3 threadsPerBlock(16, 16);
+
+    dim3 blocksPerGrid(
+        (colB + threadsPerBlock.x - 1) / threadsPerBlock.x,
+        (rowA + threadsPerBlock.y - 1) / threadsPerBlock.y
+    );
+
+    matrixMul<<<blocksPerGrid, threadsPerBlock>>>(
+        d_A, d_B, d_C, rowA, colA, colB
+    );
+
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(h_C, d_C, sizeC, cudaMemcpyDeviceToHost);
+
+    cout << "\nResultant Matrix:\n";
+
+    for (int i = 0; i < rowA; i++) {
+
+        for (int j = 0; j < colB; j++) {
+            cout << h_C[i * colB + j] << " ";
+        }
+
+        cout << endl;
+    }
+
+    cudaFree(d_A);
+    cudaFree(d_B);
+    cudaFree(d_C);
+
+    delete[] h_A;
+    delete[] h_B;
+    delete[] h_C;
+
+    return 0;
+}
+
+
+step4:  !nvcc matrix_multiplication_input.cu -o matrix_multiplication_input
+
+step5:  !./matrix_multiplication_input
+
+
+
+//Sample Input
+Enter rows and columns of Matrix A: 2 2
+Enter rows and columns of Matrix B: 2 2
+
+Enter elements of Matrix A:
+1 2
+3 4
+
+Enter elements of Matrix B:
+5 6
+7 8
+
+
+//Sample Output
+Resultant Matrix:
+19 22
+43 50

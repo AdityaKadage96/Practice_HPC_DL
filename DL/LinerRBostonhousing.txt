@@ -1,0 +1,215 @@
+//import tensorflow lib
+!pip install tensorflow scikit-learn matplotlib pandas numpy
+
+//import data set online 
+
+
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.datasets import fetch_openml
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# Load dataset
+boston = fetch_openml(name="boston", version=1, as_frame=True)
+
+X = boston.data
+y = boston.target.astype(float)
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Feature scaling
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Build ANN model
+model = Sequential()
+
+# Input + Hidden layers
+model.add(Dense(64, activation='relu', input_shape=(X_train.shape[1],)))
+model.add(Dense(32, activation='relu'))
+model.add(Dense(16, activation='relu'))
+
+# Output layer
+model.add(Dense(1))
+
+# Compile model
+model.compile(
+    optimizer='adam',
+    loss='mse',
+    metrics=['mae']
+)
+
+# Train model
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=100,
+    batch_size=16,
+    validation_split=0.1,
+    verbose=1
+)
+
+# Evaluate model
+test_loss, test_mae = model.evaluate(X_test, y_test)
+
+print("Test MAE:", test_mae)
+
+# Simple visual plot
+plt.plot(history.history['loss'], label='Training Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+
+plt.title("Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.legend()
+
+plt.show()
+
+
+
+//manually import dataset 
+
+
+step1-insert csv file with this 
+
+from google.colab import files
+uploaded = files.upload()
+
+step2-run this code 
+
+# =========================
+# ANN Regression on Boston Housing Dataset
+# =========================
+
+# Import libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# =========================
+# LOAD DATASET
+# =========================
+
+data = pd.read_csv("1_boston_housing.csv")
+
+# Show first 5 rows
+print(data.head())
+
+# =========================
+# INPUT AND OUTPUT
+# =========================
+
+# MEDV = target column
+X = data.drop("MEDV", axis=1)
+y = data["MEDV"]
+
+# =========================
+# SPLIT DATA
+# =========================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# =========================
+# FEATURE SCALING
+# =========================
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# =========================
+# BUILD ANN MODEL
+# =========================
+
+model = Sequential()
+
+# Input + Hidden Layers
+model.add(Dense(64, activation='relu', input_shape=(X_train.shape[1],)))
+model.add(Dense(32, activation='relu'))
+model.add(Dense(16, activation='relu'))
+
+# Output Layer
+model.add(Dense(1))
+
+# =========================
+# COMPILE MODEL
+# =========================
+
+model.compile(
+    optimizer='adam',
+    loss='mse',
+    metrics=['mae']
+)
+
+# =========================
+# TRAIN MODEL
+# =========================
+
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=100,
+    batch_size=16,
+    validation_split=0.1,
+    verbose=1
+)
+
+# =========================
+# EVALUATE MODEL
+# =========================
+
+test_loss, test_mae = model.evaluate(X_test, y_test)
+
+print("\nTest MAE:", test_mae)
+
+# =========================
+# PREDICTION
+# =========================
+
+predictions = model.predict(X_test)
+
+print("\nSample Predictions:")
+print(predictions[:5])
+
+# =========================
+# LOSS GRAPH
+# =========================
+
+plt.plot(history.history['loss'], label='Training Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+
+plt.title("Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.legend()
+
+plt.show()
+
+
+
